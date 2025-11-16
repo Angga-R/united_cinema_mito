@@ -1,0 +1,246 @@
+openapi: '3.0.3'
+info:
+  title: United Cinema Mito
+  version: '1.0.0'
+  description: 'OPENAPI for United Cinema Mito RESTful API'
+  termsOfService: http://angga-r.netlify.app
+  contact:
+    name: Anggara
+    email: shalangga047@gmail.com
+    url: http://angga-r.netlify.app
+servers:
+  - url: https://api.unitedcinemamito.com/v1
+paths:
+  # ---- Auth ----
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Register For join member of United Cinema
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 20
+                password:
+                  type: string
+                  minLength: 7
+                  maxLength: 100
+            example:
+              email: example45@gmail.com
+              name: Jhon Doe
+              password: secretPassword123
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Bad request (check error message)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: object
+                    properties:
+                      email:
+                        type: string
+                      name:
+                        type: string
+                      password:
+                        type: string
+              example:
+                errors:
+                  {
+                    email: email must be a valid email,
+                    name: name length must be at least 3 characters long,
+                    password: password length must be at least 7 characters long,
+                  }
+        '409':
+          description: duplicate data
+        '403':
+          description: Forbidden access (if logged user try to access)
+
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: login member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+            example:
+              email: example45@gmail.com
+              password: secretPassword123
+      responses:
+        '200':
+          description: login success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+              example:
+                access_token: random_string
+        '400':
+          description: bad request (check error message)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: object
+                    properties:
+                      email:
+                        type: string
+                      password:
+                        type: string
+              example:
+                errors:
+                  {
+                    email: email is not registered,
+                    password: incorrect password,
+                  }
+        '403':
+          description: access denied (if logged user try to access)
+
+  # ---- User ----
+  /user/me:
+    get:
+      tags:
+        - User
+      summary: get data user
+      parameters: [$ref: '#/components/parameters/Authorization']
+      responses:
+        '200':
+          description: success get data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  email:
+                    type: string
+                  point:
+                    type: integer
+              example:
+                id: userID123
+                name: Jhon Doe
+                email: example45@gmail.com
+                point: 450
+        '401':
+          description: unathorized
+
+  /user/update/name:
+    patch:
+      tags:
+        - User
+      summary: update name for user
+      parameters: [$ref: '#/components/parameters/Authorization']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 20
+            example:
+              name: 'Anggara'
+      responses:
+        '200':
+          description: update name success
+        '400':
+          description: bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+              example:
+                errors: { name: name length must be at least 3 characters long }
+        '401':
+          description: unathorized
+
+  /user/update/password:
+    patch:
+      tags:
+        - User
+      summary: update password for user
+      parameters: [$ref: '#/components/parameters/Authorization']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  minLength: 7
+                  maxLength: 100
+            example:
+              password: 'newSecretPassword123'
+      responses:
+        '200':
+          description: update password success
+        '400':
+          description: bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: object
+                    properties:
+                      password:
+                        type: string
+              example:
+                errors:
+                  {
+                    password: password length must be at least 7 characters long,
+                  }
+        '401':
+          description: unathorized
+
+components:
+  parameters:
+    Authorization:
+      name: access_token
+      in: cookie
+      required: true
+      description: Access token for authentication
+      schema:
+        type: string

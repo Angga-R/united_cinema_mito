@@ -1,0 +1,141 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// USER AND ADMIN MODELS
+
+model User {
+  id        String      @id
+  email     String   @unique
+  name      String
+  password  String
+  points    Int         @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  // relation
+  Order     Order[]
+
+  @@map("users")
+}
+
+model Admin {
+  id        String   @id
+  email     String   @unique
+  name      String
+  password  String
+  role      String    @default("ADMIN")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("admins")
+}
+
+// STUDIO, MOVIE AND SHOWTIME MODELS
+
+model Studio {
+  id        String   @id
+  name      String
+  seat_layout Json
+  capacity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  // Relations
+  Showtime  Showtime[]
+
+  @@map("studios")
+}
+
+model Movie {
+  id          String   @id
+  title       String
+  description String
+  duration    Int
+  age_rating  String
+  poster_url  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  // Relations
+  Showtime    Showtime[]
+  
+
+  @@map("movies")
+}
+
+model Showtime {
+  id         String   @id
+  movie_id   String
+  studio_id  String
+  start_time DateTime
+  end_time   DateTime
+  price      Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  // Relations
+  movie      Movie    @relation(fields: [movie_id], references: [id])
+  studio     Studio   @relation(fields: [studio_id], references: [id])
+  OrderItem  OrderItem[]
+
+  @@map("showtimes")
+}
+
+// ORDER, ORDER ITEM, AND PAYMENT MODELS
+
+model Order {
+  id          String   @id
+  user_id     String
+  booking_code String   @unique
+  total_price Int
+  status      String @default("PENDING")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  // Relations
+  User        User     @relation(fields: [user_id], references: [id])
+  OrderItem   OrderItem[]
+  Payment     Payment[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String   @id
+  order_id    String
+  showtime_id String
+  seat_number String
+  price       Int
+  is_printed   Boolean  @default(false)
+  is_used      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  // Relations
+  Order       Order    @relation(fields: [order_id], references: [id])
+  Showtime    Showtime @relation(fields: [showtime_id], references: [id])
+
+  @@map("order_items")
+}
+
+model Payment {
+  id         String   @id
+  order_id   String
+  amount     Int
+  payment_method     String
+  status     String @default("PENDING")
+  transaction_id String   @unique
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  // Relations
+  Order      Order    @relation(fields: [order_id], references: [id])
+
+  @@map("payments")
+}
